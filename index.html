@@ -112,38 +112,48 @@
     </div>
 
     <!-- Контент Магазина -->
-    <div id="shop-view" style="display: none; width: 100%; height: 100%; padding: 20px; box-sizing: border-box;">
-        <div class="pack-list">
+    <div id="shop-view" style="display: none; width: 100%; height: 100%; padding: 20px; box-sizing: border-box; overflow-y: auto;">
+        
+        <!-- Сетка паков -->
+        <div class="pack-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;">
             
-            <div class="pack-row">
+            <!-- Обычный пак -->
+            <div class="pack-card">
                 <div class="pack-info">
-                    <h3>Обычный пак</h3>
+                    <h3>Обычный</h3>
                     <p>3 случайные карты</p>
                 </div>
                 <button class="btn-buy-pack" data-pack="common">50 🪙</button>
             </div>
-            <div class="pack-row">
+
+            <!-- Редкий пак -->
+            <div class="pack-card">
                 <div class="pack-info">
-                    <h3>Редкий пак</h3>
-                    <p>Шанс выбить Редкую карту</p>
+                    <h3>Редкий</h3>
+                    <p>Шанс выбить Редкую</p>
                 </div>
                 <button class="btn-buy-pack" data-pack="rare">150 🪙</button>
             </div>
-            <div class="pack-row">
+
+            <!-- Легендарный пак -->
+            <div class="pack-card">
                 <div class="pack-info">
-                    <h3>Легендарный пак</h3>
-                    <p>Максимальный шанс на Легу!</p>
+                    <h3>Легендарный</h3>
+                    <p>Максимальный шанс на Легу</p>
                 </div>
-            <div class="pack-row" style="border-top:1px solid #333; padding-top:16px; margin-top:8px;">
-                <div class="pack-info">
-                    <h3>📺 Посмотреть рекламу</h3>
-                    <p>Бонус за просмотр (заглушка)</p>
-                </div>
-                <button class="btn-buy-pack" id="btn-ad-reward" style="background:#4a3a8a;">+10 🪙</button>
-            </div>
                 <button class="btn-buy-pack" data-pack="legendary">500 🪙</button>
             </div>
         </div>
+
+        <!-- Блок с рекламой -->
+        <div class="pack-row" style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.5); padding: 15px; border-radius: 12px; border: 1px solid #333;">
+            <div class="pack-info">
+                <h3>📺 Посмотреть рекламу</h3>
+                <p style="margin: 0; font-size: 12px; color: #aaa;">Срезать 2 часа таймера</p>
+            </div>
+            <button class="btn-buy-pack" id="btn-ad-reward" style="background: #4a3a8a; border: none;">Смотреть</button>
+        </div>
+
     </div>
 
     <button class="btn-close-deck">Закрыть</button>

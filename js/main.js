@@ -515,25 +515,35 @@ function setupEventListeners() {
             }
         };
     }
-        const adBtn = document.getElementById('btn-ad-reward');
+    const adBtn = document.getElementById('btn-ad-reward');
     if (adBtn) {
         adBtn.onclick = async () => {
             adBtn.disabled = true;
+            adBtn.textContent = 'Ждём...';
             try {
-                // Заглушка: позже здесь будет VKWebAppShowNativeAds
-                const showAdStub = async () => true;
+                // ЗАГЛУШКА: здесь в будущем будет вызов VKWebAppShowNativeAds
+                const showAdStub = async () => {
+                    await new Promise(resolve => setTimeout(resolve, 800)); // Имитация загрузки
+                    return true;
+                };
+                
                 const watched = await showAdStub();
                 if (!watched) {
                     if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent = "Реклама не загрузилась.";
                     return;
                 }
+                
                 const res = await apiFetch('/api/ads/reward', { method: 'POST' });
                 const data = await res.json().catch(() => ({}));
+                
                 if (res.ok) {
-                    if (playerProfile) playerProfile.points = data.new_points;
+                    if (playerProfile) playerProfile.last_pack_opened = data.new_time;
                     updateUI();
-                    if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent =
-                        `Держи ${data.reward} монет. (Реклама пока заглушка)`;
+                    startCooldownTimer(); // Перезапускаем таймер на экране
+                    if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent = data.message;
+                    
+                    // Обновляем статус таймера на лету
+                    import('./config.js').then(m => m.haptic('notificationOccurred', 'success'));
                 } else {
                     if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent = data.detail || "Не вышло.";
                 }
@@ -541,6 +551,7 @@ function setupEventListeners() {
                 console.error(e);
             } finally {
                 adBtn.disabled = false;
+                adBtn.textContent = 'Смотреть';
             }
         };
     }
