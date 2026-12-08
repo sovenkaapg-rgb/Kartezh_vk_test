@@ -1,0 +1,387 @@
+
+.deck-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100dvh;
+    background: linear-gradient(135deg, #0c0714 0%, #170d29 100%);
+    z-index: 9999;
+    display: none;
+    flex-direction: column;
+    padding: 20px 16px 70px 16px;
+    box-sizing: border-box;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    overflow-y: auto;
+}
+
+.deck-screen h2 {
+    text-align: center;
+    font-size: 1.5rem;
+    margin: 10px 0 20px 0;
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+    letter-spacing: 1px;
+}
+
+.deck-screen::before {
+    content: "";
+    position: fixed; /* Фиксируем, чтобы при скролле коллекции фон не уезжал */
+    top: -40px;
+    left: -40px;
+    right: -40px;
+    bottom: -40px;
+    
+    /* Подключаем ваш ассет */
+    background-image: url('../assets/bg.png') !important; 
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    
+    /* Размываем, приглушаем цвета и сильно затемняем, чтобы карты читались */
+    filter: grayscale(0.5) brightness(0.22) saturate(0.8);
+    
+    z-index: -1; /* Уводим на самый задний план внутри экрана колоды */
+    pointer-events: none; /* Чтобы фон не мешал скроллить и нажимать на карты */
+}
+
+.deck-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+    max-width: 450px;
+    margin: 0 auto;
+    padding-bottom: 20px;
+}
+
+.btn-close-deck {
+    align-self: center;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    padding: 10px 24px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: auto;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.btn-close-deck:active {
+    transform: scale(0.95);
+    background: rgba(255, 255, 255, 0.15);
+}
+
+/* ==========================================================================
+   СТИЛИЗАЦИЯ МИНИ-КАРТОЧЕК В СЕТКЕ КОЛОДЫ
+   ========================================================================== */
+
+
+.deck-grid .card-container {
+    width: 100% !important;
+    height: 150px !important;
+    position: relative !important;
+    perspective: 1000px;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+}
+
+.deck-grid .card-inner {
+    width: 100% !important;
+    height: 100% !important;
+    position: relative !important;
+}
+
+.deck-grid .card-back {
+    position: absolute !important;
+    top: 0; left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    transform: rotateY(0deg) !important;
+}
+
+.deck-grid .card-text-plate {
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 50% !important; /* Чуть увеличили высоту для маленьких карт */
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    padding: 6px !important;
+    box-sizing: border-box !important;
+    z-index: 3 !important;
+}
+.deck-grid .card-title-text {
+    font-family: "Cinzel", serif !important;
+    font-size: 0.6rem !important;
+    font-weight: bold !important;
+    color: #ffffff !important;
+    margin-bottom: 2px !important;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8) !important;
+}
+
+.deck-grid .card-rarity-text {
+    font-family: "Montserrat", sans-serif !important;
+    font-size: 0.45rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+}
+
+
+.deck-grid .card-image-bg {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    z-index: 1;
+}
+
+.deck-grid .card-content {
+    position: relative !important;
+    z-index: 2;
+    width: 100% !important;
+    box-sizing: border-box;
+    padding: 6px !important;
+    background: linear-gradient(to top, rgba(12, 7, 20, 1) 40%, rgba(12, 7, 20, 0) 100%) !important;
+}
+
+.deck-grid .card-title {
+    font-size: 0.7rem !important;
+    font-weight: bold !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+}
+
+.deck-grid .card-rarity {
+    font-size: 0.55rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+
+.deck-grid .card-badge {
+    position: absolute !important;
+    top: 6px !important;
+    right: 6px !important;
+    background: #a855f7 !important;
+    color: #ffffff !important;
+    font-size: 0.65rem !important;
+    padding: 1px 6px !important;
+    border-radius: 6px !important;
+    z-index: 10 !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    font-family: "Montserrat", sans-serif;
+    font-weight: 900;
+}
+
+/* Лок карты в коллекции */
+.deck-grid .card-container.card-locked {
+    filter: brightness(0.2) grayscale(1) !important;
+    opacity: 0.4 !important;
+    cursor: not-allowed !important;
+}
+
+/* ==========================================================================
+   УНИВЕРСАЛЬНЫЙ КЛАСС СЖИГАНИЯ (Для стола и для Модалки)
+   ========================================================================== */
+.card-burn-animation, 
+.card-zoom-and-fly.card-burn-animation {
+    animation: burnAndAsh 0.8s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards !important;
+    pointer-events: none !important;
+}
+
+/* Разрешаем картам внутри сетки занимать всю доступную ячейку по ширине и высоте */
+.deck-grid .card-container .card-front,
+.deck-grid .card-container .card-back {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+}
+
+/* ==================== ВКЛАДКИ КОЛОДЫ ==================== */
+.deck-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.deck-tab {
+    background: #2b131d; border: 1px solid #4a1a2b; color: #a38593;
+    padding: 8px 20px; border-radius: 20px; font-weight: bold;
+    cursor: pointer; transition: 0.3s;
+}
+.deck-tab.active {
+    background: #852538; color: #f7ebd3; border-color: #b8324b;
+    box-shadow: 0 0 10px rgba(133, 37, 56, 0.5);
+}
+
+/* ==================== МАГАЗИН ПАКОВ ==================== */
+.pack-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 450px;
+    margin: 0 auto;
+    padding: 0 10px;
+}
+.pack-row {
+    background: #1c0b12; border: 1px solid #4a1a2b; border-radius: 12px;
+    padding: 20px; /* Увеличили отступы */
+    display: flex; justify-content: space-between; align-items: center;
+}
+.pack-info h3 { 
+    margin: 0 0 8px 0; 
+    color: #f7ebd3; 
+    font-size: 1.2rem; /* Увеличили шрифт */
+    font-family: "Cinzel", serif;
+}
+.pack-info p { 
+    margin: 0; 
+    color: #a38593; 
+    font-size: 0.85rem; /* Увеличили шрифт */
+}
+.btn-buy-pack {
+    background: linear-gradient(180deg, #852538 0%, #4a101b 100%);
+    border: 1px solid #b8324b; color: #fff; 
+    padding: 12px 20px; /* Сделали кнопку больше */
+    border-radius: 8px; 
+    font-weight: bold; 
+    font-size: 1rem;
+    cursor: pointer;
+    transition: 0.2s;
+    white-space: nowrap;
+}
+.btn-buy-pack:active { transform: scale(0.95); }
+.btn-buy-pack:disabled {
+    background: #2b131d;
+    border-color: #4a1a2b;
+    color: #666;
+    cursor: not-allowed;
+    transform: none;
+}
+/* ==================== ОТКРЫТИЕ ПАКА ==================== */
+.pack-opening-screen {
+    position: fixed; inset: 0; background: rgba(6, 3, 10, 0.95);
+    display: none; justify-content: center; align-items: center;
+    flex-direction: column; z-index: 9999999;
+}
+.envelope-wrapper {
+    position: relative; width: 260px; height: 180px; cursor: pointer;
+    perspective: 1000px;
+}
+.envelope-body {
+    position: absolute; inset: 0; background: #2b131d;
+    border: 2px solid #5c2034; border-radius: 10px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.9); z-index: 1;
+}
+.envelope-top-flap {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100px;
+    background: #3b1624; border-bottom: 2px solid #5c2034;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top center; z-index: 3; transition: transform 0.6s ease;
+}
+.envelope-wrapper.opened .envelope-top-flap { transform: rotateX(180deg); z-index: 0; }
+.pack-cards-fan { position: absolute; top: 50%; left: 50%; width: 0; height: 0; z-index: 2; }
+
+/* Карты в веере (рубашкой вверх) */
+.fan-card {
+    position: absolute; width: 90px; height: 130px;
+    background-image: url('../assets/deck_texture.png');
+    background-size: cover; background-position: center;
+    border-radius: 8px; overflow: hidden; border: 2px solid #5c2034;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.8);
+    transform-origin: center 200px;
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    opacity: 0; transform: translate(-50%, -50%) scale(0.5) rotateY(180deg);
+    cursor: pointer;
+    transform-style: preserve-3d;
+}
+.fan-card .card-inner {
+    width: 100%; height: 100%; position: relative;
+    transition: transform 0.4s ease;
+    transform-style: preserve-3d;
+}
+.fan-card.revealed {
+    opacity: 1;
+    /* JS выставит правильный угол и позицию */
+}
+.fan-card.flipped .card-inner {
+    transform: rotateY(180deg); /* Переворачиваем карту */
+}
+
+/* Внутренности карты для веера */
+.fan-card-front, .fan-card-back {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border-radius: 6px; overflow: hidden;
+}
+.fan-card-front { background: url('../assets/deck_texture.png') center/cover; }
+.fan-card-back { transform: rotateY(180deg); }
+
+.pack-swipe-hint {
+    color: #e3d2bd; margin-top: 40px; font-weight: bold;
+    animation: pulse 2s infinite; z-index: 10; font-size: 1.1rem;
+}
+@keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+.btn-collect-pack {
+    margin-top: 30px; background: linear-gradient(180deg, #852538 0%, #4a101b 100%);
+    border: 1px solid #b8324b; color: #f7ebd3; padding: 12px 30px;
+    border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 10; display: none;
+}
+
+/* Скрываем скроллбар, но оставляем возможность прокрутки */
+.deck-screen {
+    scrollbar-width: none; /* Для Firefox */
+    -ms-overflow-style: none; /* Для IE и Edge */
+}
+.deck-screen::-webkit-scrollbar {
+    display: none; /* Для Chrome, Safari, Opera (WebView в Telegram) */
+}
+
+/* Стили для кнопок сортировки */
+.sort-controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding: 0 10px;
+}
+
+.sort-btn {
+    background: #1c0b12;
+    border: 1px solid #4a1a2b;
+    color: #a38593;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.sort-btn.active {
+    background: #4a101b;
+    border-color: #b8324b;
+    color: #f7ebd3;
+    box-shadow: 0 0 8px rgba(184, 50, 75, 0.4);
+}

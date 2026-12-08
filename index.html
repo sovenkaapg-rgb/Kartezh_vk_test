@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>картеж</title>
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <link rel="stylesheet" href="styles/card-presets.css">
+    <link rel="stylesheet" href="styles/interface.css">
+    <link rel="stylesheet" href="styles/scene.css">
+    <link rel="stylesheet" href="styles/deck.css">
+    <link rel="stylesheet" href="styles/modal.css">
+    <link rel="stylesheet" href="styles/style.css">
+    <link rel="stylesheet" href="styles/minigame.css">
+    <link rel="icon" href="data:,">
+</head>
+
+<body>
+    <div class="main-app-screen">
+    <div class="scene-dark-overlay"></div>
+    
+    <!-- ВЕРХНИЙ ХУД -->
+    <div class="top-hud-panel">
+        <div class="hud-left-side">
+            <div class="coin-balance">
+                <span class="coin-amount">---</span> 
+                <img class="icon-coin" src="assets/coins_pile.png" alt="coins">
+            </div>
+            <div class="affinity-bar-container">
+                <div class="affinity-header">...</div>
+            </div>
+        </div>
+        <!-- ЦЕНТР: Крутящиеся песочные часы -->
+        <div class="hud-center-side">
+            <div class="spinning-hourglass-wrapper" id="hourglass-daily-btn" style="cursor: pointer; position: relative;">
+                <img class="icon-hourglass spinning-hourglass" id="hourglass-img" src="assets/hourglass.png" alt="⏳">
+
+                <!-- Восклицательный знак (появляется, когда награда доступна) -->
+                <div class="daily-badge" id="daily-badge" style="display: none;">!</div>
+
+                <!-- Всплывающий текст с монетами -->
+                <div class="floating-coins" id="floating-coins">+25 🪙</div>
+            </div>
+        </div>
+        <div class="hud-right-side">
+            <div class="cooldown-box">00ч 00м 00с</div>
+            <div class="buy-hour-wrapper">
+                <button class="btn-buy-hour">Купить -1 час</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="bot-speech-bubble">Хм-м... Давай посмотрим, что тебе уготовила судьба!</div>
+        
+    <div class="game-field">
+        <div class="parallax-bg-layer" style="background-image: url('assets/bg.png');"></div>
+        <div class="bot-character-container">
+            <img class="bot-part-body" src="assets/sf_body.png" alt="Бот">
+            <img class="bot-part-hand" src="assets/sf_hend.png" alt="Рука бота">
+        </div>
+        <div class="front-table-layer">
+            <img class="table-img" src="assets/table.png" alt="Стол">
+            <div class="magic-ring-container">
+                 <div id="mg-attempts-badge" class="mg-attempts-badge">4/4</div>
+                <div class="cards-drop-zone"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- НИЖНИЙ ХУД (ПОДВАЛ) -->
+    <div class="bottom-hud-panel">
+        <button class="deck-button">Моя Колода</button>
+        <div class="fixed-player-username">@Загрузка...</div>
+        <a href="https://boosty.to/sovenkaart/donate" target="_blank" class="author-link">Поддержать</a>
+    </div>
+
+    <!-- Контейнер оверлея авторизации -->
+    <div id="auth-overlay" class="auth-blur-overlay">
+        <div class="auth-card-box">
+            <div class="auth-decor-title">
+                <img src="assets/hourglass.png" class="auth-icon-hourglass" alt="Hourglass">
+                <h3>Вход в игру</h3>
+            </div>
+            <p class="auth-subtitle">Не удалось подключиться к Telegram сессии.</p>
+            <div class="auth-input-wrapper">
+                <label for="manual-username">Введите ваш никнейм вручную</label>
+                <div class="input-field-inner">
+                    <span class="input-prefix">@</span>
+                    <input type="text" id="manual-username" placeholder="username" autocomplete="off">
+                </div>
+            </div>
+            <button id="btn-manual-login" class="btn-auth-submit">Войти в Колоду</button>
+        </div>
+    </div>
+    </div>
+
+    <!-- Экран просмотра всей коллекции (Колоды) -->
+<div class="deck-screen">
+    <!-- Переключатель вкладок -->
+    <div class="deck-tabs">
+        <button class="deck-tab active" id="tab-collection">🃏 Коллекция</button>
+        <button class="deck-tab" id="tab-shop">🛒 Магазин</button>
+    </div>
+    <div class="sort-controls" id="sort-controls">
+    <button class="sort-btn active" data-sort="id">По номеру</button>
+    <button class="sort-btn" data-sort="rarity">По редкости</button>
+</div>
+
+    <!-- Контент Коллекции -->
+    <div id="collection-view" style="width: 100%; height: 100%; overflow-y: auto; padding-bottom: 80px;">
+        <div class="deck-grid"></div>
+    </div>
+
+    <!-- Контент Магазина -->
+    <div id="shop-view" style="display: none; width: 100%; height: 100%; padding: 20px; box-sizing: border-box;">
+        <div class="pack-list">
+            <div class="pack-row">
+                <div class="pack-info">
+                    <h3>Обычный пак</h3>
+                    <p>3 случайные карты</p>
+                </div>
+                <button class="btn-buy-pack" data-pack="common">50 🪙</button>
+            </div>
+            <div class="pack-row">
+                <div class="pack-info">
+                    <h3>Редкий пак</h3>
+                    <p>Шанс выбить Редкую карту</p>
+                </div>
+                <button class="btn-buy-pack" data-pack="rare">150 🪙</button>
+            </div>
+            <div class="pack-row">
+                <div class="pack-info">
+                    <h3>Легендарный пак</h3>
+                    <p>Максимальный шанс на Легу!</p>
+                </div>
+                <button class="btn-buy-pack" data-pack="legendary">500 🪙</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn-close-deck">Закрыть</button>
+</div>
+
+<!-- Оверлей открытия пака (Скрыт по умолчанию) -->
+<div class="pack-opening-screen" id="pack-screen">
+    <div class="envelope-wrapper" id="envelope">
+        <div class="envelope-top-flap"></div>
+        <div class="envelope-body"></div>
+        <div class="pack-cards-fan" id="pack-cards-fan"></div>
+    </div>
+    <div class="pack-swipe-hint" id="pack-hint">Нажми на конверт, чтобы открыть</div>
+    <button class="btn-collect-pack" id="btn-collect-pack" style="display: none;">Забрать карты</button>
+</div>
+    <!-- Модальное окно для детального просмотра/сжигания карты -->
+    <div id="card-modal" class="card-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; flex-direction: column; opacity: 0; transition: opacity 0.2s; z-index: 99999;">
+        <div class="modal-card-placeholder" style="width: 240px; height: 340px; margin-bottom: 20px;"></div>
+        <div class="modal-actions" style="display: flex; gap: 12px;">
+            <button class="btn-keep" style="padding: 12px 24px; border-radius: 8px; border: none; background: #333; color: #fff; font-weight: bold; cursor: pointer;">Оставить</button>
+            <button class="btn-burn" style="padding: 12px 24px; border-radius: 8px; border: none; background: #b91c1c; color: #fff; font-weight: bold; cursor: pointer;">🔥 Сжечь</button>
+        </div>
+    </div>
+  
+<!-- Экран мини-игры "Символ Судьбы" -->
+<div id="minigame-screen" class="mg-screen" style="display: none;">
+    <div class="mg-header">
+        <h2>Символ Судьбы</h2>
+        <div class="mg-timer-box">
+            <span id="mg-timer">15</span>с
+        </div>
+    </div>
+
+    <!-- Экран запоминания -->
+    <div id="mg-memorize-phase" class="mg-memorize">
+        <p>Запомни свой символ:</p>
+        <div id="mg-target-symbol" class="mg-big-symbol">?</div>
+    </div>
+    
+    <!-- Игровое поле -->
+    <div class="mg-play-area" id="mg-play-area" style="display: none;">
+        <!-- Сюда будут спавниться символы -->
+    </div>
+
+    <!-- Результат -->
+    <div id="mg-result-box" class="mg-result-box" style="display: none;">
+        <h3 id="mg-result-text">...</h3>
+        <button id="mg-claim-btn" class="btn-mg-claim">Забрать итог</button>
+        <button id="mg-close-btn" class="btn-mg-close">Выйти</button>
+    </div>
+</div>
+    
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

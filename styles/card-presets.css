@@ -1,0 +1,252 @@
+
+/* Базовый 3D слой для флипа */
+.card-inner {
+    position: relative;
+    width: 100% !important;
+    height: 100% !important;
+    transform-style: preserve-3d !important;
+    transform-origin: center center !important;
+    transition: transform 0.15s ease-out;
+}
+
+/* Рубашка и Лицо карты */
+.card-front, .card-back {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    /* Важно: скрывает обратную сторону элемента в 3D */
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
+    border-radius: 12px !important;
+    box-sizing: border-box !important;
+    transform-origin: center center !important;
+}
+/* Рубашка карты (смотрит на игрока) */
+.card-front {
+    background-image: url('../assets/deck_texture.png') !important; 
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(59, 22, 36, 0.5); 
+    z-index: 2 !important; /* Выше лица в закрытом состоянии */
+    transform: rotateY(0deg) !important;
+}
+/* Лицо карты (развернуто спиной в 3D-пространстве) */
+.card-back {
+    /* УБРАЛИ !important, чтобы скрипт мог плавно вращать лицо */
+    transform: rotateY(180deg); 
+    z-index: 1 !important; /* Под рубашкой, пока карта не перевернется */
+    overflow: hidden;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+}
+/* Фоновое изображение персонажа внутри карты */
+.card-back .card-image-bg {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    z-index: 1 !important;
+}
+/* ==========================================================================
+   ВНУТРЕННИЕ ДЕКОРАТИВНЫЕ ЭЛЕМЕНТЫ КАРТЫ
+   ========================================================================== */
+
+.card-frame-border {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: 3px solid transparent !important;
+    border-radius: 12px !important;
+    pointer-events: none !important;
+    z-index: 4 !important;
+    box-sizing: border-box !important;
+}
+
+.card-id-badge {
+    position: absolute !important;
+    bottom: 10px !important;
+    left: 10px !important;
+    background: #f7ebd3 !important;
+    color: #240f17 !important;
+    font-size: 0.6rem !important;
+    font-weight: 900 !important;
+    padding: 2px 5px !important;
+    border-radius: 4px !important;
+    z-index: 5 !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
+    border: 1px solid #5e293e;
+}
+
+.card-text-plate {
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 38% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    padding: 6px 8px;
+    box-sizing: border-box !important;
+    z-index: 3 !important;
+    text-align: center !important;
+}
+
+.card-title-text {
+    font-size: 0.75rem !important;
+    font-weight: bold !important;
+    margin-bottom: 2px !important;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.9) !important;
+    width: 100% !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.card-rarity-text {
+    font-size: 0.5rem !important;
+    font-weight: 900 !important;
+    letter-spacing: 1px !important;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.9) !important;
+}
+
+/* ==========================================================================
+   ПРЕСЕТЫ РЕДКОСТЕЙ (ГРАДИЕНТЫ И РАМКИ)
+   ========================================================================== */
+
+/* ОБЫЧНАЯ КАРТА */
+.rarity-common .card-text-plate {
+    background: linear-gradient(to top, #14070c 45%, rgba(37, 33, 46, 0.75) 85%, transparent 100%) !important;
+}
+.rarity-common .card-title-text { color: #ffffd0 !important; }
+.rarity-common .card-rarity-text { color: #8c829e !important; }
+.rarity-common .card-frame-border { border-color: #5e293e !important; }
+
+/* РЕДКАЯ КАРТА */
+.rarity-rare .card-text-plate {
+    background: linear-gradient(to top, #240f17 40%, rgba(157, 51, 131, 0.65) 80%, transparent 100%) !important;
+}
+.rarity-rare .card-title-text { color: #ffb800 !important; }
+.rarity-rare .card-rarity-text { color: #ff7be5 !important; }
+.rarity-rare .card-frame-border {
+    border-color: #9d3383 !important;
+    box-shadow: inset 0 0 8px rgba(255, 123, 229, 0.3) !important;
+}
+
+/* ЛЕГЕНДАРНАЯ КАРТА */
+.rarity-legendary .card-text-plate {
+    background: linear-gradient(to top, #0d0614 35%, rgba(27, 16, 38, 0.85) 75%, transparent 100%) !important;
+}
+.rarity-legendary .card-title-text { color: #f7ebd3 !important; }
+.rarity-legendary .card-rarity-text {
+    color: #ffd700 !important;
+    text-shadow: 0 0 8px rgba(255, 215, 0, 0.8) !important;
+}
+.rarity-legendary .card-frame-border {
+    border-color: #ffd700 !important;
+    box-shadow: inset 0 0 12px rgba(255, 215, 0, 0.35) !important;
+}
+
+
+/* ==========================================================================
+   ЗИМНЯЯ (ЛЕДЯНАЯ) РЕДКОСТЬ — ЯРКИЕ ВСПЫШКИ
+   ========================================================================== */
+
+/* 1. Текст и плашка */
+.rarity-winter .card-text-plate {
+    background: linear-gradient(to top, #02080d 40%, rgba(10, 40, 60, 0.8) 70%, transparent 100%) !important;
+}
+.rarity-winter .card-title-text { color: #ffffff !important; }
+.rarity-winter .card-rarity-text {
+    color: #00f0ff !important;
+    text-shadow: 0 0 8px rgba(0, 240, 255, 1) !important;
+    font-weight: 900 !important;
+}
+
+/* 2. Рамка */
+.rarity-winter .card-frame-border {
+    border: 2px solid #00f0ff !important;
+    border-radius: 10px !important;
+    box-shadow: 
+        inset 0 0 10px rgba(0, 240, 255, 0.4), 
+        0 0 15px rgba(0, 240, 255, 0.5) !important;
+    background: transparent !important;
+    -webkit-mask: none !important;
+    mask: none !important;
+    padding: 0 !important;
+    clip-path: none !important;
+}
+
+/* 3. Кристаллы (вспышки в углах) */
+.rarity-winter .card-back::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5; /* Максимально высоко */
+    pointer-events: none;
+    
+    /* Рисуем 4 ярких круга (вспышки) в углах */
+    background: 
+        radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.8) 0%, rgba(0, 240, 255, 0.5) 10%, transparent 25%),
+        radial-gradient(circle at 100% 0%, rgba(255, 255, 255, 0.8) 0%, rgba(0, 240, 255, 0.5) 10%, transparent 25%),
+        radial-gradient(circle at 0% 100%, rgba(255, 255, 255, 0.8) 0%, rgba(0, 240, 255, 0.5) 10%, transparent 25%),
+        radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.8) 0%, rgba(0, 240, 255, 0.5) 10%, transparent 25%);
+    
+    /* Анимация пульсации */
+    animation: frostPulse 2s infinite alternate;
+    mix-blend-mode: screen;
+}
+
+/* 4. Блик (полоса света) */
+.winter-glare {
+    position: absolute !important;
+    top: -50% !important;
+    left: -50% !important;
+    width: 200% !important;
+    height: 200% !important;
+    background: linear-gradient(
+        115deg,
+        transparent 30%,
+        rgba(0, 240, 255, 0.1) 45%,
+        rgba(255, 255, 255, 0.6) 50%,
+        rgba(0, 240, 255, 0.1) 55%,
+        transparent 70%
+    ) !important;
+    transform: rotate(30deg) !important;
+    animation: winterShimmer 4s infinite linear !important;
+    z-index: 6 !important;
+    pointer-events: none !important;
+    mix-blend-mode: overlay !important;
+}
+
+/* 5. Морозная виньетка (туман) */
+.rarity-winter .card-back::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    box-shadow: inset 0 0 40px rgba(0, 240, 255, 0.6);
+    border-radius: 10px;
+}
+
+/* Анимации */
+@keyframes winterShimmer {
+    0% { transform: translateX(-100%) rotate(30deg); }
+    100% { transform: translateX(100%) rotate(30deg); }
+}
+
+@keyframes frostPulse {
+    0% { opacity: 0.4; filter: drop-shadow(0 0 5px #00f0ff); }
+    100% { opacity: 1; filter: drop-shadow(0 0 15px #ffffff); }
+}

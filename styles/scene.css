@@ -1,0 +1,172 @@
+/* ==========================================================================
+   ФОН И ПАРАЛЛАКС (БЕЗ ВЫХОДА ЗА ГРАНИЦЫ)
+   ========================================================================== */
+.parallax-bg-layer {
+    position: absolute !important;
+    top: -5% !important;   
+    left: -5% !important;  
+    width: 110% !important; 
+    height: 110% !important;
+    background-image: url('../assets/bg.png') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    z-index: 1 !important;
+    transform: scale(1); 
+    transition: transform 0.1s ease-out;
+    pointer-events: none;
+}
+
+.bot-character-container {
+    position: absolute !important;
+    bottom: 150px !important; 
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 85% !important;
+    max-width: 340px !important;
+    height: auto !important;
+    z-index: 2 !important; 
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-end !important;
+    pointer-events: none;
+    transition: transform 0.1s ease-out;
+}
+
+.bot-part-body {
+    width: 100% !important;
+    height: auto !important;
+    display: block !important;
+    object-fit: contain !important;
+}
+
+.bot-part-hand {
+    position: absolute !important;
+    width: 53% !important;
+    height: auto !important;
+    top: 25% !important;
+    right: -12% !important;
+    left: auto !important;
+    object-fit: contain !important;
+    z-index: 3 !important;
+    transform-origin: 75% 35%; 
+    animation: handWave 4s infinite ease-in-out;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.bot-part-hand:active {
+    transform: scale(0.95) rotate(-5deg);
+}
+
+@keyframes handWave {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    50% { transform: rotate(-2.5deg) translateY(-2px) translateX(-1px); }
+}
+
+/* ==========================================================================
+   ПОДГОНКА ПЕРЕДНЕГО ПЛАНА (СТОЛ И МАГИЧЕСКИЙ КРУГ)
+   ========================================================================== */
+.front-table-layer {
+    position: absolute !important;
+    bottom: 35px !important;  
+    left: -20% !important;
+    width: 140% !important; 
+    height: 340px !important; 
+    z-index: 4 !important;    
+    pointer-events: none;
+}
+
+.table-img {
+    position: absolute !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: fill !important;
+    z-index: 4 !important;
+}
+
+.magic-ring-container {
+    position: absolute !important;
+    bottom: -20px !important;  
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 340px !important;  
+    height: 120px !important;
+    
+    z-index: 100 !important; 
+    cursor: pointer;
+    pointer-events: auto !important;
+    
+    background: transparent !important;
+}
+
+/* ==========================================================================
+   ПОЛНОЭКРАННЫЙ ОВЕРЛЕЙ ЗАТЕМНЕНИЯ СЦЕНЫ
+   ========================================================================== */
+.scene-dark-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    background: rgba(6, 3, 10, 0.85) !important;
+    z-index: 999998 !important;
+    opacity: 0 !important;
+    display: block !important;
+    pointer-events: none !important;
+    transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1) !important;
+}
+
+.scene-dark-overlay.active {
+    opacity: 1 !important;
+}
+
+/* ==========================================================================
+   АНИМАЦИИ КАРТ (ПОЛЕТ, СХОД, ГОРЕНИЕ)
+   ========================================================================== */
+.card-enter-left {
+    animation: enterLeft 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+}
+@keyframes enterLeft {
+    0% { transform: translateX(-200px) scale(0.5); opacity: 0; }
+    100% { transform: translateX(0) scale(1); opacity: 1; }
+}
+
+.card-leave-right {
+    animation: leaveRight 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+    pointer-events: none;
+}
+@keyframes leaveRight {
+    0% { transform: translateX(0) scale(1); opacity: 1; }
+    100% { transform: translateX(250px) scale(0.6) rotate(15deg); opacity: 0; }
+}
+
+.card-burn-animation {
+    animation: burnAndAsh 0.8s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards !important;
+    pointer-events: none;
+}
+@keyframes burnAndAsh {
+    0% { transform: scale(1) translateY(0); filter: contrast(1); opacity: 1; }
+    30% { filter: drop-shadow(0 0 25px #a83232) drop-shadow(0 0 10px #8e44ad) contrast(1.5); transform: scale(1.05) translateY(-10px); }
+    60% { filter: brightness(0.1) contrast(2) drop-shadow(0 -15px 25px #8e44ad); opacity: 0.7; }
+    100% { filter: brightness(0) blur(8px); transform: scale(0.3) translateY(-200px) rotate(10deg); opacity: 0; }
+}
+.mg-attempts-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(28, 11, 18, 0.85);
+    border: 1px solid #852538;
+    color: #e3d2bd;
+    font-size: 0.75rem;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 20px;
+    z-index: 10;
+    box-shadow: 0 0 10px rgba(133, 37, 56, 0.5);
+    pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
