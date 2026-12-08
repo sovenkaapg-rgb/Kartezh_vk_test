@@ -4,68 +4,197 @@ import { renderDeckGrid } from './deck.js';
 import { initPackSystem } from './packs.js';
 import { initMinigame } from './minigame.js';
 import { rarityClassOf } from './rarity.js';
+import { checkLoyaltyPrompt } from './loyalty.js';
 
 function say(text) {
     if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent = text;
 }
 
+// === VK ЛАУНЧ-ПАРАМЕТРЫ ===
+let vkLaunchParams = null;
+let vkUser = null;
+
 async function startApp() {
-    // 1. Инициализация VK Bridge (обязательно для VK Mini Apps)
+    // 1. Инициализация VK Bridge
     if (window.vkBridge) {
         try {
             await window.vkBridge.send('VKWebAppInit');
-            console.log('VK Bridge инициализирован');
         } catch (e) {
-            console.error('Ошибка инициализации VK Bridge:', e);
+            console.error('VKWebAppInit:', e);
         }
     }
-
-    // 2. Пытаемся получить данные пользователя из VK
+         // Запрашиваем разрешение на уведомления (только VK)
+    if (window.vkBridge) {
+        try { await requestNotificationPermission(); } catch (_) {}
+    }
+    // 2. Получаем launch params (нужны для подписи на сервере) и юзера
     if (window.vkBridge) {
         try {
-            const userInfo = await window.vkBridge.send('VKWebAppGetUserInfo');
-            // userInfo содержит id, first_name, last_name, photo_200 и т.д.
-            console.log('VK User:', userInfo);
-            
-            // Если у вас есть эндпоинт для входа по VK ID — используйте его.
-            // Пока для теста можно просто сохранить ID и использовать его как ник.
-            // await loginWithVkId(userInfo.id, userInfo.first_name);
-            
-            // ВАЖНО: Если хотите тестировать сейчас, просто используйте ручной ввод.
-            // VK-авторизацию подключим на следующем шаге, когда настроим сервер.
+            vkLaunchParams = await window.vkBridge.send('VKWebAppGetLaunchParams');
         } catch (e) {
-            console.error('Не удалось получить данные VK:', e);
+            console.warn('VKWebAppGetLaunchParams:', e);
+        }
+        try {
+            vkUser = await window.vkBridge.send('VKWebAppGetUserInfo');
+        } catch (e) {
+            console.warn('VKWebAppGetUserInfo:', e);
         }
     }
 
-    // 3. Ваша текущая логика входа (ручной ввод ника)
-    // Это будет работать и в VK, и в браузере, и где угодно.
+    // 3. Если есть VK — пытаемся войти по VK
+    if (vkLaunchParams && vkLaunchParams.vk_user_id) {
+        const ok = await loginWithVkId();
+        if (ok) return;   // уже залогинен, ничего не показываем
+    }
+
+    // 4. Фоллбэк: сохранённый ник (для браузера/теста)
     const saved = localStorage.getItem("saved_game_username");
     if (saved) {
         await loginWithNickname(saved);
     } else {
-        // Показываем окно ввода ника
         document.getElementById('auth-overlay')?.style.setProperty('display', 'flex', 'important');
+        // В VK-режиме подменим текст на форме, чтобы объяснить перенос
+        const subtitle = document.querySelector('.auth-subtitle');
+        if (subtitle) {
+            subtitle.textContent = 'Вход по VK ID не удался. Введи ник из Telegram-версии, чтобы перенести прогресс.';
+        }
     }
 }
-
-async function loginWithTelegram() {
+async function requestNotificationPermission() {
+    if (!window.vkBridge) return;
+    // Если уже разрешено в launch params — не спрашиваем
+    if (vkLaunchParams && String(vkLaunchParams.vk_are_notifications_enabled) === '1') return;
     try {
-        const response = await fetch(`${API_URL}/api/auth/telegram`, {
+        await window.vkBridge.send('VKWebAppAllowNotifications');
+        console.log('[vk] notifications allowed');
+    } catch (e) {
+        console.warn('[vk] notifications denied', e);
+    }
+}
+// === ВХОД ЧЕРЕЗ VK ===
+async function loginWithVkId() {
+    if (!vkLaunchParams) return false;
+    const username = vkUser ? `vk_${vkUser.id}` : `vk_${vkLaunchParams.vk_user_id}`;
+    try {
+        const response = await fetch(`${API_URL}/api/auth/vk`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ init_data: tg.initData })
+            body: JSON.stringify({
+                launch_params: vkLaunchParams,
+                username: username,
+            })
         });
         if (!response.ok) {
-            say("Не узнаю тебя... Открой игру через бота в Telegram.");
-            return;
+            const err = await response.json().catch(() => ({}));
+            console.error('auth/vk:', err);
+            say(err.detail || 'Не удалось войти через VK.');
+            return false;
         }
-        await finishLogin(await response.json());
+        const data = await response.json();
+        await finishLogin(data);
+        // После VK-входа спрашиваем про перенос, если аккаунт "пустой"
+        maybeOfferLinkTG(data.player);
+        return true;
     } catch (e) {
+        console.error('loginWithVkId:', e);
         say("Сервер отключился)");
+        return false;
     }
 }
 
+// === ПРЕДЛОЖЕНИЕ ПЕРЕНОСА ===
+function maybeOfferLinkTG(player) {
+    // Показываем, если у игрока мало прогресса и он ещё не линковался
+    const isFresh = !player.linked_tg_id &&
+                    (player.points || 0) === 0 &&
+                    (player.affinity || 0) === 0;
+    if (!isFresh) return;
+
+    // Создаём мини-модалку поверх всего
+    const modal = document.createElement('div');
+    modal.id = 'link-tg-modal';
+    modal.style.cssText = `
+        position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+        display: flex; align-items: center; justify-content: center;
+        z-index: 1000000; padding: 20px; box-sizing: border-box;
+    `;
+    modal.innerHTML = `
+        <div style="background: #1a1a2e; border: 1px solid #333;
+                    border-radius: 16px; padding: 24px; max-width: 360px; width: 100%;
+                    color: #fff; font-family: inherit;">
+            <h3 style="margin: 0 0 12px; color: #ffb800;">Перенести прогресс?</h3>
+            <p style="margin: 0 0 16px; font-size: 14px; color: #ccc; line-height: 1.4;">
+                Если ты уже играл в Telegram-версии — введи свой ник оттуда.
+                Все карты, монеты и редкости переедут сюда.
+            </p>
+            <input id="link-tg-input" type="text" placeholder="ник из TG-версии"
+                   autocomplete="off"
+                   style="width: 100%; box-sizing: border-box; padding: 12px;
+                          border-radius: 8px; border: 1px solid #444;
+                          background: #0f0f1a; color: #fff; font-size: 16px; margin-bottom: 12px;">
+            <div style="display: flex; gap: 8px;">
+                <button id="link-tg-skip"
+                        style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #444;
+                               background: transparent; color: #aaa; font-weight: bold; cursor: pointer;">
+                    Пропустить
+                </button>
+                <button id="link-tg-submit"
+                        style="flex: 1; padding: 12px; border-radius: 8px; border: none;
+                               background: #ffb800; color: #000; font-weight: bold; cursor: pointer;">
+                    Перенести
+                </button>
+            </div>
+            <div id="link-tg-error" style="color: #ff6b6b; font-size: 13px; margin-top: 10px; min-height: 16px;"></div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.querySelector('#link-tg-skip').onclick = () => modal.remove();
+
+    modal.querySelector('#link-tg-submit').onclick = async () => {
+        const input = modal.querySelector('#link-tg-input');
+        const errEl = modal.querySelector('#link-tg-error');
+        const btn = modal.querySelector('#link-tg-submit');
+        const name = input.value.trim().replace('@', '');
+        if (!name) { errEl.textContent = 'Введи ник'; return; }
+
+        btn.disabled = true;
+        btn.textContent = 'Переношу...';
+        errEl.textContent = '';
+
+        try {
+            const res = await apiFetch('/api/auth/link-telegram', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: name })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                errEl.textContent = data.detail || 'Не удалось перенести';
+                btn.disabled = false;
+                btn.textContent = 'Перенести';
+                return;
+            }
+            // Обновляем локальное состояние
+            setAuthToken(data.token);
+            setPlayerProfile(data.player);
+            setUser({ id: data.player.user_id, username: data.player.username });
+            updateUI();
+            modal.remove();
+            // Перезапускаем UI — таймер, колода, пэки
+            startCooldownTimer();
+            if (data.pending_card) handlePendingCard(data.pending_card);
+            say("Прогресс перенесён! Добро пожаловать.");
+        } catch (e) {
+            console.error(e);
+            errEl.textContent = 'Сервер недоступен';
+            btn.disabled = false;
+            btn.textContent = 'Перенести';
+        }
+    };
+}
+
+// === СТАРЫЙ ВХОД ПО НИКУ (для браузера/отладки) ===
 async function loginWithNickname(usernameStr) {
     try {
         const response = await fetch(`${API_URL}/api/auth/simple`, {
@@ -85,6 +214,25 @@ async function loginWithNickname(usernameStr) {
         await finishLogin(data);
     } catch (e) {
         say("Назови хотя бы имя...");
+    }
+}
+
+// === ВСЁ ОСТАЛЬНОЕ (updateUI, timer, finishLogin, handlePendingCard, setupEventListeners, initParallax) — БЕЗ ИЗМЕНЕНИЙ ===
+
+async function loginWithTelegram() {
+    try {
+        const response = await fetch(`${API_URL}/api/auth/telegram`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ init_data: tg.initData })
+        });
+        if (!response.ok) {
+            say("Не узнаю тебя... Открой игру через бота в Telegram.");
+            return;
+        }
+        await finishLogin(await response.json());
+    } catch (e) {
+        say("Сервер отключился)");
     }
 }
 
@@ -146,7 +294,8 @@ async function finishLogin(data) {
     if (data.pending_card) {
         handlePendingCard(data.pending_card);
     }
-
+         // Проверяем опросник после входа
+    setTimeout(() => checkLoyaltyPrompt(), 1500);
     if (DOM.authOverlay) DOM.authOverlay.style.display = 'none';
 }
 
@@ -232,6 +381,7 @@ function handlePendingCard(pendingCard) {
 
 document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshProfile();
+    checkLoyaltyPrompt(true); 
 });
 
 function setupEventListeners() {
@@ -365,6 +515,36 @@ function setupEventListeners() {
             }
         };
     }
+        const adBtn = document.getElementById('btn-ad-reward');
+    if (adBtn) {
+        adBtn.onclick = async () => {
+            adBtn.disabled = true;
+            try {
+                // Заглушка: позже здесь будет VKWebAppShowNativeAds
+                const showAdStub = async () => true;
+                const watched = await showAdStub();
+                if (!watched) {
+                    if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent = "Реклама не загрузилась.";
+                    return;
+                }
+                const res = await apiFetch('/api/ads/reward', { method: 'POST' });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok) {
+                    if (playerProfile) playerProfile.points = data.new_points;
+                    updateUI();
+                    if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent =
+                        `Держи ${data.reward} монет. (Реклама пока заглушка)`;
+                } else {
+                    if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent = data.detail || "Не вышло.";
+                }
+            } catch (e) {
+                console.error(e);
+            } finally {
+                adBtn.disabled = false;
+            }
+        };
+    }
+    
 }
 
 function initParallax() {
