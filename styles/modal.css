@@ -141,4 +141,85 @@
 @keyframes holoShine { 0%, 100% { transform: translate(-10%, -10%); } 50% { transform: translate(10%, 10%); } }
 @keyframes auraPulse { 0%, 100% { filter: drop-shadow(0 20px 45px rgba(0, 0, 0, 0.85)); } 50% { filter: drop-shadow(0 20px 45px rgba(255, 215, 0, 0.35)); } }
 
+/* ==================== ОПРОСНИК (LOYALTY) ==================== */
+#loyalty-modal {
+    position: fixed; inset: 0;
+    background: rgba(6, 3, 10, 0.9);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000001; padding: 20px; box-sizing: border-box;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
 
+.loy-card {
+    background: linear-gradient(180deg, #1f0b13 0%, #12050a 100%);
+    border: 2px solid #4a1a2b;
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 360px;
+    width: 100%;
+    box-sizing: border-box;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9),
+                inset 0 0 20px rgba(133, 37, 56, 0.15);
+    animation: authBoxScaleIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.loy-title {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px;
+}
+.loy-icon {
+    width: 32px; height: auto;
+    filter: sepia(0.4) hue-rotate(310deg) drop-shadow(0 0 6px rgba(247, 235, 211, 0.35));
+}
+.loy-title h3 {
+    margin: 0;
+    font-family: "Cinzel Decorative", serif;
+    font-size: 1.2rem;
+    color: #f7ebd3;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 10px rgba(214, 43, 72, 0.5);
+}
+
+.loy-text {
+    font-family: "Montserrat", sans-serif;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #e3d2bd;
+    margin: 0 0 20px 0;
+}
+
+.loy-actions {
+    display: flex; flex-direction: column; gap: 10px;
+}
+
+.loy-btn {
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid #4a1a2b;
+    background: #2b131d;
+    color: #e3d2bd;
+    font-family: "Montserrat", sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+}
+.loy-btn:active { transform: scale(0.97); }
+.loy-btn:hover:not(:disabled) {
+    background: #3b1624;
+    border-color: #7a2d48;
+    color: #f7ebd3;
+}
+.loy-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.loy-reply {
+    margin-top: 16px;
+    font-family: "Montserrat", sans-serif;
+    font-size: 0.85rem;
+    min-height: 20px;
+    color: #a38593;
+}
+.loy-reply.success { color: #4ade80; }
+.loy-reply.error   { color: #e11d48; }

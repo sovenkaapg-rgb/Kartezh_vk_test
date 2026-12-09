@@ -3,15 +3,23 @@ export const API_URL = isLocal
     ? "http://127.0.0.1:8000"
     : "https://retrogule.pythonanywhere.com";
 
-// VK Bridge
 export const vkBridge = window.vkBridge || null;
-
-// Совместимость: оставляем tg как null, чтобы старый код не падал
 export const tg = null;
 
 export let user = { id: null, username: null };
 export let playerProfile = null;
 export const isDrawing = { value: false };
+
+// Серверное время для расчёта кулдауна (устраняет рассинхрон часов)
+export const serverClock = { offset: 0 };
+export function syncServerTime(serverTimeMs) {
+    if (typeof serverTimeMs === 'number' && serverTimeMs > 0) {
+        serverClock.offset = serverTimeMs - Date.now();
+    }
+}
+export function now() {
+    return Date.now() + serverClock.offset;
+}
 
 export function setPlayerProfile(data) { playerProfile = data; }
 export function setUser(data) { user = data; }
@@ -33,6 +41,8 @@ export const DOM = {
     cardModal: document.querySelector('.card-modal')
 };
 
+// Пересобирает ВСЕ ссылки, включая cardsDropZone/speechBubble/deckGrid.
+// Раньше cardsDropZone не обновлялся — карты рисовались в отсоединённый узел.
 export function refreshDOM() {
     DOM.coinBalanceEl = document.querySelector('.coin-amount');
     DOM.timeLeftEl = document.querySelector('.cooldown-box');
@@ -40,6 +50,11 @@ export function refreshDOM() {
     DOM.hourglassIcon = document.querySelector('.spinning-hourglass');
     DOM.affinityFillEl = document.querySelector('.affinity-bar-fill');
     DOM.affinityLabelEl = document.querySelector('.affinity-header');
+    DOM.speechBubbleEl = document.querySelector('.bot-speech-bubble');
+    DOM.cardsDropZone = document.querySelector('.cards-drop-zone');
+    DOM.deckScreen = document.querySelector('.deck-screen');
+    DOM.deckGrid = document.querySelector('.deck-grid');
+    DOM.cardModal = document.querySelector('.card-modal');
 }
 
 export let authToken = null;
@@ -51,12 +66,9 @@ export function apiFetch(path, options = {}) {
     return fetch(`${API_URL}${path}`, { ...options, headers });
 }
 
-// === HAPTIC через VK Bridge ===
 export function haptic(kind, type) {
     try {
         if (localStorage.getItem('haptics_disabled') === 'true') return;
-
-        // VK Bridge: kind -> VKWebAppTaptic*, type -> light/medium/heavy/success/error/warning
         if (vkBridge && vkBridge.send) {
             const map = {
                 impactOccurred:        'VKWebAppTapticImpactOccurred',
@@ -65,13 +77,9 @@ export function haptic(kind, type) {
             };
             const method = map[kind];
             if (!method) return;
-            // VK ожидает type в {light, medium, heavy} для impact
-            // и {error, success, warning} для notification
             vkBridge.send(method, { type }).catch(() => {});
             return;
         }
-
-        // Фоллбэк для браузера
         if (navigator.vibrate) {
             const patterns = {
                 light: 10, medium: 25, heavy: 50,
@@ -102,9 +110,5 @@ export function toast(text, ms = 2400) {
     setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, ms);
 }
 
-// В VK нет requestWriteAccess. Оставляем no-op, чтобы не ломалось
-export function askNotifyPermissionOnce() {
-    // В VK Mini Apps уведомления запрашиваются отдельно (VKWebAppAllowNotifications),
-    // но это делается по кнопке, не автоматически. Пока просто заглушка.
-    return;
-}
+// В VK уведомления запрашиваются по кнопке, не автоматически. Пока заглушка.
+export function askNotifyPermissionOnce() { return; }
