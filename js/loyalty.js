@@ -1,4 +1,4 @@
-import { apiFetch } from './config.js';
+import { apiFetch, playerProfile } from './config.js';
 
 let promptShownThisSession = false;
 
@@ -67,9 +67,7 @@ function showLoyaltyModal(question, currentAffinity) {
                     replyEl.style.color = '#4ade80';
                     replyEl.textContent = data.reply || 'Запомнила.';
                     // Обновляем affinity в профиле
-                    if (window.playerProfile) {
-                        window.playerProfile.affinity = data.new_affinity;
-                    }
+                    if (playerProfile) playerProfile.affinity = data.new_affinity;
                     try {
                         const m = await import('./main.js');
                         if (m.updateUI) m.updateUI();

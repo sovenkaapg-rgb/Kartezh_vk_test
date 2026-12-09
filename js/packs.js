@@ -1,5 +1,6 @@
 import { DOM, playerProfile, apiFetch, haptic, toast } from './config.js';
 import { invalidateDeck } from './deck.js';
+import { rarityClassOf } from './rarity.js';
 
 export function initPackSystem() {
     const packScreen = document.getElementById('pack-screen');
@@ -8,6 +9,27 @@ export function initPackSystem() {
     const collectBtn = document.getElementById('btn-collect-pack');
     const hint = document.getElementById('pack-hint');
     let currentPackCards = [];
+    async function loadShopStats() {
+        try {
+            const res = await apiFetch('/api/stats');
+            if (!res.ok) return;
+            const d = await res.json();
+            const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            const r = d.by_rarity || {};
+            set('st-drawn', d.total_drawn);
+            set('st-burned', d.total_burned);
+            set('st-unique', d.total_cards ? `${d.unique_cards}/${d.total_cards}` : d.unique_cards);
+            set('st-r-common', r['обыч'] || 0);
+            set('st-r-rare', r['редкая'] || 0);
+            set('st-r-leg', r['лега'] || 0);
+            set('st-r-winter', r['Зимняя'] || 0);
+            const w = document.getElementById('st-winter-wrap');
+            if (w) w.style.display = (r['Зимняя'] || 0) > 0 ? '' : 'none';
+        } catch (e) { /* статистика не критична */ }
+    }
+
+    let busy = false;   // идёт покупка или открыт экран пака: повторные нажатия игнорируем
+    const sortControls = document.getElementById('sort-controls');
 
     // Переключение вкладок в Колоде
     const tabCollection = document.getElementById('tab-collection');
@@ -36,76 +58,78 @@ export function initPackSystem() {
         tabCollection.onclick = () => {
             tabCollection.classList.add('active'); tabShop.classList.remove('active');
             viewCollection.style.display = 'block'; viewShop.style.display = 'none';
+            if (sortControls) sortControls.style.display = 'flex';
         };
         tabShop.onclick = () => {
             tabShop.classList.add('active'); tabCollection.classList.remove('active');
             viewShop.style.display = 'block'; viewCollection.style.display = 'none';
+            if (sortControls) sortControls.style.display = 'none';
             updateShopButtons(); // Обновляем цены при входе в магазин
+            loadShopStats();
         };
     }
 
-    // Покупка пака
-    document.querySelectorAll('.btn-buy-pack').forEach(btn => {
-        btn.onclick = async (e) => {
-            const packType = e.target.dataset.pack;
-            const res = await apiFetch('/api/buy-pack', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ pack_type: packType })
-            });
-            const data = await res.json();
-            
-            if (res.ok) {
+    // Покупка пака: сервер списывает монеты и сразу возвращает 3 карты
+    document.querySelectorAll('.btn-buy-pack[data-pack]').forEach(btn => {
+        btn.onclick = async () => {
+            if (busy) return;
+            busy = true;
+            const packType = btn.dataset.pack;
+            document.querySelectorAll('.btn-buy-pack[data-pack]').forEach(b => b.disabled = true);
+            try {
+                const res = await apiFetch('/api/buy-pack', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ pack_type: packType })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    toast(data.detail || "Ошибка покупки");
+                    busy = false;
+                    updateShopButtons();
+                    return;
+                }
                 playerProfile.points = data.new_points;
-                playerProfile.unopened_packs = data.new_packs;
                 if (DOM.coinBalanceEl) DOM.coinBalanceEl.textContent = data.new_points;
                 haptic('notificationOccurred', 'success');
-                
-                // Сразу открываем пак!
-                 startPackOpening(packType);
-            } else {
-                // Показываем ошибку красиво, через тост
-                toast(data.detail || "Ошибка покупки");
+                invalidateDeck();            // карты уже в БД
+                showPack(data.cards);        // busy сбрасывается кнопкой «Забрать карты»
+            } catch (e) {
+                toast("Нет связи с сервером");
+                busy = false;
+                updateShopButtons();
             }
         };
     });
 
     // --- МЕХАНИКА ОТКРЫТИЯ ПАКА ---
- async function startPackOpening(packType) { // <-- ДОБАВИЛИ АРГУМЕНТ
-        const res = await apiFetch('/api/open-pack', { 
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ pack_type: packType }) // <-- ПЕРЕДАЕМ НА СЕРВЕР
-        });
-        const data = await res.json();
-        
-        if (!res.ok) return toast(data.detail);
-        
-        currentPackCards = data.cards;
-        playerProfile.unopened_packs = data.remaining_packs;
-        
-        // Сброс экрана
+    function showPack(cards) {
+        currentPackCards = cards;
+
         packScreen.style.display = 'flex';
         envelope.classList.remove('opened');
         fanContainer.innerHTML = '';
         collectBtn.style.display = 'none';
         hint.style.display = 'block';
         hint.textContent = "Нажми на конверт, чтобы открыть";
-        
-        // Создаем карты (рубашкой вверх)
-        currentPackCards.forEach((card, i) => {
+
+        cards.forEach(card => {
+            const rc = rarityClassOf(card.rarity);
             const el = document.createElement('div');
             el.className = 'fan-card';
             el.innerHTML = `
                 <div class="card-inner">
                     <div class="fan-card-front"></div>
-                    <div class="fan-card-back">
-                        <img src="${card.image_url}" style="width:100%; height:100%; object-fit:cover;">
+                    <div class="fan-card-back rarity-${rc}">
+                        <img src="${card.image_url}" alt="">
+                        <div class="fan-card-plate">
+                            <div class="fan-card-title">${card.title}</div>
+                            <div class="fan-card-rarity">${(card.rarity || 'обыч').toUpperCase()}</div>
+                        </div>
                     </div>
                 </div>`;
-            // Обработчик клика на карту (переворот)
             el.onclick = (e) => {
                 e.stopPropagation();
-                if (el.classList.contains('flipped')) return;
+                if (!el.classList.contains('revealed') || el.classList.contains('flipped')) return;
                 el.classList.add('flipped');
                 haptic('impactOccurred', 'light');
                 checkAllFlipped();
@@ -133,8 +157,7 @@ export function initPackSystem() {
                 card.style.transform = `translate(calc(-50% + ${xOffsets[i]}px), calc(-50% + ${yOffsets[i]}px)) rotate(${angles[i]}deg)`;
             }, i * 150); 
         });
-        
-        invalidateDeck(); // Кэш сбрасывается, карты уже в БД
+
     };
 
     // Проверка, открыты ли все карты
@@ -153,6 +176,9 @@ export function initPackSystem() {
     // Кнопка "Забрать карты"
     collectBtn.onclick = () => {
         packScreen.style.display = 'none';
+        busy = false;
+        updateShopButtons();
+        loadShopStats();
         toast('Карты добавлены в коллекцию!');
         
         // Возвращаемся на вкладку "Коллекция"

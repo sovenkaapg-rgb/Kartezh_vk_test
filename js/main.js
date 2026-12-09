@@ -5,6 +5,7 @@ import { initPackSystem } from './packs.js';
 import { initMinigame } from './minigame.js';
 import { rarityClassOf } from './rarity.js';
 import { checkLoyaltyPrompt } from './loyalty.js';
+import { openTransferModal, shouldAutoOffer } from './transfer.js';
 
 function say(text) {
     if (DOM.speechBubbleEl) DOM.speechBubbleEl.textContent = text;
@@ -58,7 +59,9 @@ async function startApp() {
         // В VK-режиме подменим текст на форме, чтобы объяснить перенос
         const subtitle = document.querySelector('.auth-subtitle');
         if (subtitle) {
-            subtitle.textContent = 'Вход по VK ID не удался. Введи ник из Telegram-версии, чтобы перенести прогресс.';
+            subtitle.textContent = vkLaunchParams
+                ? 'Не удалось войти через VK. Закрой и открой игру заново.'
+                : 'Открой игру через VK. Вход по нику работает только на тестовом сервере.';
         }
     }
 }
@@ -97,7 +100,7 @@ async function loginWithVkId() {
         const data = await response.json();
         await finishLogin(data);
         // После VK-входа спрашиваем про перенос, если аккаунт "пустой" и игрок еще не отказывался
-        maybeOfferLinkTG(data.player);
+        setupTransferEntry(data.player);
         return true;
     } catch (e) {
         console.error('loginWithVkId:', e);
@@ -106,100 +109,14 @@ async function loginWithVkId() {
     }
 }
 
-// === ПРЕДЛОЖЕНИЕ ПЕРЕНОСА ПО КЛЮЧУ ===
-function maybeOfferLinkTG(player) {
-    // Показываем только если аккаунт пустой и ещё не привязан
-    const isFresh = !player.vk_user_id && !player.linked_tg_id &&
-                    (player.points || 0) === 0 &&
-                    (player.affinity || 0) === 0;
-    if (!isFresh) return;
-
-    // Проверяем, не отказался ли игрок уже
-    const vkId = vkLaunchParams?.vk_user_id;
-    const declined = localStorage.getItem(`vk_link_declined_${vkId}`);
-    if (declined === '1') return;
-
-    const modal = document.createElement('div');
-    modal.id = 'link-tg-modal';
-    modal.style.cssText = `
-        position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-        display: flex; align-items: center; justify-content: center;
-        z-index: 1000000; padding: 20px; box-sizing: border-box;
-    `;
-    modal.innerHTML = `
-        <div style="background: #1a1a2e; border: 1px solid #333;
-                    border-radius: 16px; padding: 24px; max-width: 360px; width: 100%;
-                    color: #fff; font-family: inherit;">
-            <h3 style="margin: 0 0 12px; color: #ffb800;">Ты уже играл в Telegram?</h3>
-            <p style="margin: 0 0 16px; font-size: 14px; color: #ccc; line-height: 1.4;">
-                Возьми ключ в TG-боте командой <b>/vk</b> и вставь сюда.
-                Карты, монеты и редкости переедут в этот VK-аккаунт.
-            </p>
-            <input id="vk-key-input" type="text" placeholder="ключ из TG-бота"
-                   autocomplete="off"
-                   style="width: 100%; box-sizing: border-box; padding: 12px;
-                          border-radius: 8px; border: 1px solid #444;
-                          background: #0f0f1a; color: #fff; font-size: 16px; margin-bottom: 12px;">
-            <div style="display: flex; gap: 8px;">
-                <button id="vk-key-skip"
-                        style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #444;
-                               background: transparent; color: #aaa; font-weight: bold; cursor: pointer;">
-                    Я новый
-                </button>
-                <button id="vk-key-submit"
-                        style="flex: 1; padding: 12px; border-radius: 8px; border: none;
-                               background: #ffb800; color: #000; font-weight: bold; cursor: pointer;">
-                    Перенести
-                </button>
-            </div>
-            <div id="vk-key-error" style="color: #ff6b6b; font-size: 13px; margin-top: 10px; min-height: 16px;"></div>
-        </div>
-    `;
-    document.body.appendChild(modal);
-
-    modal.querySelector('#vk-key-skip').onclick = () => {
-        if (vkId) localStorage.setItem(`vk_link_declined_${vkId}`, '1');
-        modal.remove();
-    };
-
-    modal.querySelector('#vk-key-submit').onclick = async () => {
-        const input = modal.querySelector('#vk-key-input');
-        const errEl = modal.querySelector('#vk-key-error');
-        const btn = modal.querySelector('#vk-key-submit');
-        const key = input.value.trim();
-        if (!key) { errEl.textContent = 'Введи ключ'; return; }
-
-        btn.disabled = true;
-        btn.textContent = 'Переношу...';
-        errEl.textContent = '';
-
-        try {
-            const res = await fetch(`${API_URL}/api/auth/vk-key`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ key, launch_params: vkLaunchParams }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                errEl.textContent = data.detail || 'Не удалось перенести';
-                btn.disabled = false;
-                btn.textContent = 'Перенести';
-                return;
-            }
-            setAuthToken(data.token);
-            setPlayerProfile(data.player);
-            setUser({ id: data.player.user_id, username: data.player.username });
-            updateUI();
-            modal.remove();
-            startCooldownTimer();
-            say("Прогресс перенесён! Добро пожаловать.");
-        } catch (e) {
-            console.error(e);
-            errEl.textContent = 'Сервер недоступен';
-            btn.disabled = false;
-            btn.textContent = 'Перенести';
-        }
-    };
+function setupTransferEntry(player) {
+    const btn = document.getElementById('btn-tg-import');
+    const isVkOnly = player.user_id < 0;   // ещё не привязан к TG-аккаунту
+    if (btn) {
+        btn.style.display = isVkOnly ? 'block' : 'none';
+        btn.onclick = () => openTransferModal(vkLaunchParams);
+    }
+    if (shouldAutoOffer(player, vkLaunchParams)) openTransferModal(vkLaunchParams);
 }
 
 // === СТАРЫЙ ВХОД ПО НИКУ (для браузера/отладки) ===
@@ -242,7 +159,7 @@ async function loginWithTelegram() {
     }
 }
 
-function updateUI() {
+export function updateUI() {
     if (!playerProfile) return;
     if (DOM.coinBalanceEl) DOM.coinBalanceEl.textContent = playerProfile.points;
     

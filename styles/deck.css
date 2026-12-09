@@ -315,7 +315,9 @@
     opacity: 0; transform: translate(-50%, -50%) scale(0.5) rotateY(180deg);
     cursor: pointer;
     transform-style: preserve-3d;
+    pointer-events: none;            /* невидимые карты не перехватывают клик по конверту */
 }
+.fan-card.revealed { pointer-events: auto; }
 .fan-card .card-inner {
     width: 100%; height: 100%; position: relative;
     transition: transform 0.4s ease;
@@ -399,3 +401,34 @@
 .pack-card h3 { font-size: 14px; margin: 0 0 5px 0; }
 .pack-card p { font-size: 11px; color: #aaa; margin: 0 0 10px 0; line-height: 1.2; }
 .pack-card .btn-buy-pack { width: 100%; margin-top: auto; }
+/* Лицо карты в паке: картинка + плашка с названием */
+.fan-card-back img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fan-card-plate {
+    position: absolute; left: 0; bottom: 0; width: 100%; padding: 14px 4px 5px;
+    box-sizing: border-box; text-align: center;
+    background: linear-gradient(to top, rgba(10,4,8,0.95) 40%, transparent 100%);
+}
+.fan-card-title { font-size: 0.6rem; font-weight: bold; color: #f7ebd3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fan-card-rarity { font-size: 0.45rem; font-weight: 900; letter-spacing: 0.5px; color: #8c829e; }
+.fan-card-back.rarity-rare .fan-card-rarity { color: #ff7be5; }
+.fan-card-back.rarity-legendary .fan-card-rarity { color: #ffd700; }
+.fan-card-back.rarity-winter .fan-card-rarity { color: #00f0ff; }
+.fan-card-back.rarity-rare { box-shadow: inset 0 0 0 2px #9d3383; }
+.fan-card-back.rarity-legendary { box-shadow: inset 0 0 0 2px #ffd700; }
+.fan-card-back.rarity-winter { box-shadow: inset 0 0 0 2px #00f0ff; }
+
+/* Кнопки паков в узкой сетке магазина: текст не вылезает за карточку */
+.pack-card .btn-buy-pack {
+    padding: 10px 4px; font-size: 0.85rem; white-space: normal; line-height: 1.2;
+}
+.btn-buy-pack:disabled { opacity: 0.7; }
+
+/* Статистика в магазине */
+.shop-stats { background: rgba(0,0,0,0.5); border: 1px solid #333; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+.shop-stats h3 { margin: 0 0 8px; font-size: 0.95rem; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stats-grid b { display: block; font-size: 1.3rem; color: #f7ebd3; }
+.stats-grid span { font-size: 0.7rem; color: #8c829e; }
+.stats-rar { display: flex; justify-content: space-around; margin-top: 10px; font-size: 0.75rem; color: #8c829e; flex-wrap: wrap; gap: 6px; }
+.stats-rar b { color: #f7ebd3; }
